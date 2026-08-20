@@ -20,7 +20,7 @@ try:
 except Exception:
     pass
 
-# 2. Install required packages (Fast silent install)
+# 2. Install required packages
 print("📦 Installing dependencies (timm, einops, scipy)...")
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "timm", "einops", "scipy", "scikit-image", "imageio", "imageio-ffmpeg"], check=True)
 
@@ -45,19 +45,31 @@ for name, url, path in weights:
     else:
         print(f"✅ {name} already downloaded.")
 
-print("\n🎉 AI Environment Ready!")
-print("👇 Click 'Choose Files' below to upload your Google Veo / Gemini video:\n")
+print("\n🎉 AI Environment Setup Complete!")
 
-try:
-    from google.colab import files
-    uploaded = files.upload()
+# 4. Upload Video (Supports Choose Files Button OR Drag & Drop into Files Sidebar)
+if not os.path.exists("/content/input_video.mp4"):
+    print("👇 Click 'Choose Files' below OR drag & drop your video into the left Files sidebar:\n")
+    try:
+        from google.colab import files
+        uploaded = files.upload()
+        if uploaded:
+            input_video_name = list(uploaded.keys())[0]
+            os.rename(input_video_name, "/content/input_video.mp4")
+            print(f"\n🎉 Successfully uploaded: {input_video_name}")
+    except Exception:
+        # Fallback if browser blocks third-party cookie/iframe upload widget
+        print("💡 Tip: If the upload button was cancelled, simply drag and drop your .mp4 file into the left 'Files' sidebar!")
 
-    if not uploaded:
-        print("❌ No file uploaded. Please re-run this cell and choose a video file.")
-    else:
-        input_video_name = list(uploaded.keys())[0]
-        os.rename(input_video_name, "/content/input_video.mp4")
-        print(f"\n🎉 Successfully uploaded: {input_video_name}")
-        print("👉 Now click RUN on STEP 2 to remove the watermark!")
-except ImportError:
-    print("ℹ️ Note: google.colab module is loaded when running inside Google Colab.")
+# Auto-detect any uploaded mp4 in /content/
+if not os.path.exists("/content/input_video.mp4"):
+    mp4_files = [f for f in os.listdir("/content") if f.endswith(".mp4") and f not in ["clean_video.mp4", "temp_recomposed.mp4"]]
+    if mp4_files:
+        chosen = mp4_files[0]
+        os.rename(os.path.join("/content", chosen), "/content/input_video.mp4")
+        print(f"🎉 Auto-detected and selected: {chosen}")
+
+if os.path.exists("/content/input_video.mp4"):
+    print("\n👉 Video ready! Now click RUN on STEP 2 to remove the watermark!")
+else:
+    print("\n⚠️ No video selected yet. Please upload a file or drag one into the left Files sidebar and re-run.")
